@@ -1,0 +1,74 @@
+@echo off
+setlocal enabledelayedexpansion
+title 598KB Cleaner
+
+REM ===== Self-restart so window never closes on error =====
+if /i not "%~1"=="--child" (
+    start "598KB Cleaner" cmd /k call "%~f0" --child
+    exit /b
+)
+
+echo ============================================================
+echo   598KB File Cleaner
+echo   Jostoju-ye file-haye 598 KB + file-haye g-prefixed
+echo ============================================================
+echo(
+echo Drive-haye mojood:
+echo(
+
+set "i=0"
+for %%D in (C D E F G H I J K L M N O P Q R S T U V W X Y Z) do (
+    if exist "%%D:\" (
+        set /a i+=1
+        set "drive[!i!]=%%D:"
+        echo    !i!. %%D:\
+    )
+)
+
+if !i! equ 0 (
+    echo Hich drive-i peyda nashod.
+    goto :end
+)
+
+echo(
+set "choice="
+set /p "choice=Shomare drive ra vared konid (1 ta !i!): "
+
+if not defined choice (
+    echo Voroodi khali ast.
+    goto :end
+)
+echo !choice!| findstr /r "^[0-9][0-9]*$" >nul
+if errorlevel 1 (
+    echo Voroodi adadi nist: !choice!
+    goto :end
+)
+if !choice! lss 1 (
+    echo Shomare bayad beyn-e 1 ta !i! bashad.
+    goto :end
+)
+if !choice! gtr !i! (
+    echo Shomare bayad beyn-e 1 ta !i! bashad.
+    goto :end
+)
+
+set "target=!drive[%choice%]!\"
+echo(
+echo Dar hal-e jostoju dar !target! ... lotfan sabr konid
+echo(
+
+set "MINSIZE=611840"
+set "MAXSIZE=612863"
+
+REM ===== PowerShell dar YEK KHAT (bedoon-e ^) =====
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$script:found=0;$min=%MINSIZE%;$max=%MAXSIZE%;$root='!target!';Get-ChildItem -LiteralPath $root -Filter '*.exe' -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge $min -and $_.Length -le $max } | ForEach-Object { $o=$_; $n=$o.Name; $d=$o.DirectoryName; $g=Join-Path $d ('g'+$n); if (Test-Path -LiteralPath $g) { $script:found++; Write-Host ('[+] '+$n); Write-Host ('    598KB: '+$o.FullName); Write-Host ('    g    : '+$g); Add-Type -AssemblyName Microsoft.VisualBasic; try { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($o.FullName,'OnlyErrorDialogs','SendToRecycleBin'); attrib.exe -h -s -r $g | Out-Null; Rename-Item -LiteralPath $g -NewName $n -ErrorAction Stop; Write-Host '    [OK]' } catch { Write-Host ('    [X] '+$_.Exception.Message) } } }; Write-Host ('Total pairs: '+$script:found)"
+
+:end
+echo(
+echo ============================================================
+echo Amaliat be payan resid.
+echo ============================================================
+echo(
+echo Baraye bastan Enter bezanid ...
+pause >nul
+exit /b
